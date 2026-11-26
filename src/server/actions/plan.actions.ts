@@ -109,13 +109,16 @@ export async function updatePlanAction(
 /** Garante que o usuário é dono do plano e pode usá-lo (assinante, passe ou teste). */
 async function assertCanUsePlan(planId: string) {
   const user = await requireUser();
-  const [plan] = await getDb()
-    .select({ id: studyPlans.id })
-    .from(studyPlans)
-    .where(and(eq(studyPlans.id, planId), eq(studyPlans.userId, user.id)))
-    .limit(1);
+  // Dono do plano e acesso são consultas independentes: rodam juntas.
+  const [[plan], access] = await Promise.all([
+    getDb()
+      .select({ id: studyPlans.id })
+      .from(studyPlans)
+      .where(and(eq(studyPlans.id, planId), eq(studyPlans.userId, user.id)))
+      .limit(1),
+    getUserAccess(user, planId),
+  ]);
   if (!plan) redirect("/app");
-  const access = await getUserAccess(user, planId);
   if (!access.canUse) redirect(`/app/assinatura?plano=${planId}`);
   return user;
 }
