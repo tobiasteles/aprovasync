@@ -1,7 +1,15 @@
-import 'server-only';
-import { mapExtractionToPlanPrefill, prepareEditalText, type EditalExtraction, type PlanPrefill } from '@/core/edital';
-import { extractEditalStructure, EditalExtractionError } from '../edital/claude';
-import { extractPdfText, PdfTextError } from '../edital/pdf-text';
+import "server-only";
+import {
+  mapExtractionToPlanPrefill,
+  prepareEditalText,
+  type EditalExtraction,
+  type PlanPrefill,
+} from "@/core/edital";
+import {
+  extractEditalStructure,
+  EditalExtractionError,
+} from "../edital/nvidia";
+import { extractPdfText, PdfTextError } from "../edital/pdf-text";
 
 export { EditalExtractionError, PdfTextError };
 
@@ -13,9 +21,15 @@ export interface EditalParseResult {
   truncated: boolean;
 }
 
-export async function parseEditalPdf(bytes: Uint8Array): Promise<EditalParseResult> {
+export async function parseEditalPdf(
+  bytes: Uint8Array,
+): Promise<EditalParseResult> {
   const rawText = await extractPdfText(bytes);
   const { text, truncated } = prepareEditalText(rawText);
   const extraction = await extractEditalStructure(text, truncated);
-  return { extraction, prefill: mapExtractionToPlanPrefill(extraction), truncated };
+  return {
+    extraction,
+    prefill: mapExtractionToPlanPrefill(extraction),
+    truncated,
+  };
 }
